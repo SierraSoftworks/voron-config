@@ -6,13 +6,20 @@ webrtc:
   listen: ":8889"
   candidates:
     - voron.raptor-perch.ts.net:8889
-    - 100.106.86.79
-    - 192.168.103.55
+    - 100.106.86.79:8889
+    - 192.168.103.55:8889
 
 rtsp:
   listen: ':8554'
   default_query: 'video=h264'
 
+ffmpeg:
+  # Replaces go2rtc's built-in h264 template. Options given through #raw= land
+  # before the template on the ffmpeg command line, so its -g and -preset win.
+  # One keyframe per second (-g 20 at 20 fps) and a 2 Mbit/s ceiling: go2rtc
+  # 1.9.15 does not answer WebRTC retransmit requests, so a lost packet freezes
+  # the picture until the next keyframe.
+  h264: "-c:v libx264 -g 20 -crf 26 -maxrate 2M -bufsize 2M -profile:v high -level:v 4.1 -preset:v superfast -tune:v zerolatency -pix_fmt:v yuv420p"
+
 streams:
-  # ffmpeg -f v4l2 -input_format mjpeg -s:v 1280x720 -i /dev/v4l/by-id/usb-SHENZHEN_AONI_ELECTRONIC_CO.__LTD_HD720P_Webcam_AN202101130002-video-index0 -c:v libx264 -crf 18 -vf "hflip,vflip,fps=30" -preset ultrafast -tune zerolatency -movflags +faststart -f rtsp rtsp://localhost:$RTSP_PORT/$MTX_PATH
-  webcam: ffmpeg:device?video=/dev/v4l/by-id/usb-SHENZHEN_AONI_ELECTRONIC_CO.__LTD_HD720P_Webcam_AN202101130002-video-index0&input_format=mjpeg&video_size=960x540&framerate=20#video=h264#rotate=180#raw=-crf 18 -movflags +faststart -preset ultrafast -tune zerolatency
+  webcam: ffmpeg:device?video=/dev/v4l/by-id/usb-SHENZHEN_AONI_ELECTRONIC_CO.__LTD_HD720P_Webcam_AN202101130002-video-index0&input_format=mjpeg&video_size=960x540&framerate=20#video=h264#rotate=180
